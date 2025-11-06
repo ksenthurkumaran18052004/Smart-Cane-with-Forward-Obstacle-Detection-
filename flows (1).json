@@ -1,0 +1,257 @@
+[
+    {
+        "id": "1efd371e40f345a8",
+        "type": "tab",
+        "label": "Fall Alerts (MQTT → Twilio)",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "4bfce11849ba4544",
+        "type": "mqtt in",
+        "z": "1efd371e40f345a8",
+        "name": "ESP32 Fall Events",
+        "topic": "home/falldetector/+/event",
+        "qos": "1",
+        "datatype": "auto",
+        "broker": "b83c6f0d572ad0e5",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 170,
+        "y": 120,
+        "wires": [
+            [
+                "d5b0c7d935653c8c",
+                "1252386a65d65c72"
+            ]
+        ]
+    },
+    {
+        "id": "d5b0c7d935653c8c",
+        "type": "json",
+        "z": "1efd371e40f345a8",
+        "name": "Parse JSON",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 380,
+        "y": 120,
+        "wires": [
+            [
+                "319da5f10ab7b818",
+                "7d3b7276751210a9"
+            ]
+        ]
+    },
+    {
+        "id": "319da5f10ab7b818",
+        "type": "rbe",
+        "z": "1efd371e40f345a8",
+        "name": "RBE on payload.fall",
+        "func": "rbe",
+        "gap": "",
+        "start": "",
+        "inout": "out",
+        "septopics": true,
+        "property": "payload.fall",
+        "x": 610,
+        "y": 120,
+        "wires": [
+            [
+                "ac10e5d3d4c0b603"
+            ]
+        ]
+    },
+    {
+        "id": "ac10e5d3d4c0b603",
+        "type": "switch",
+        "z": "1efd371e40f345a8",
+        "name": "fall == true?",
+        "property": "payload.fall",
+        "propertyType": "msg",
+        "rules": [
+            {
+                "t": "true"
+            }
+        ],
+        "checkall": "true",
+        "repair": false,
+        "outputs": 1,
+        "x": 820,
+        "y": 120,
+        "wires": [
+            [
+                "9e38edb3aa3b3f06",
+                "5171af7582927cd1"
+            ]
+        ]
+    },
+    {
+        "id": "9e38edb3aa3b3f06",
+        "type": "delay",
+        "z": "1efd371e40f345a8",
+        "name": "Max 1 alert / 10 min",
+        "pauseType": "rate",
+        "timeout": "5",
+        "timeoutUnits": "seconds",
+        "rate": "1",
+        "nbRateUnits": "10",
+        "rateUnits": "minute",
+        "randomFirst": "1",
+        "randomLast": "5",
+        "randomUnits": "seconds",
+        "drop": true,
+        "outputs": 1,
+        "x": 1060,
+        "y": 120,
+        "wires": [
+            [
+                "b6f2d54be5ea0133"
+            ]
+        ]
+    },
+    {
+        "id": "b6f2d54be5ea0133",
+        "type": "function",
+        "z": "1efd371e40f345a8",
+        "name": "Format SMS",
+        "func": "const p = msg.payload || {};\nconst dev = p.device || (msg.topic || \"esp32_01\");\nconst accel = (typeof p.accel === 'number') ? p.accel.toFixed(1) : String(p.accel||'');\nconst dist  = (typeof p.dist  === 'number') ? p.dist.toFixed(1)  : String(p.dist||'');\nconst water = (p.water !== undefined) ? p.water : '';\nconst ts = new Date().toISOString();\n\nmsg.payload = `⚠️ FALL DETECTED\\nDevice: ${dev}\\nTime: ${ts}\\nAccel: ${accel} m/s^2\\nDist: ${dist} cm\\nWater ADC: ${water}`;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1260,
+        "y": 120,
+        "wires": [
+            [
+                "ca08ee3c17a47e01",
+                "aae6f01206314ee5"
+            ]
+        ]
+    },
+    {
+        "id": "ca08ee3c17a47e01",
+        "type": "twilio out",
+        "z": "1efd371e40f345a8",
+        "twilio": "3f2cc3587284764c",
+        "twilioType": "sms",
+        "url": "",
+        "number": "+919360666511",
+        "name": "Send SMS to Hiritish",
+        "x": 1470,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "1252386a65d65c72",
+        "type": "debug",
+        "z": "1efd371e40f345a8",
+        "name": "Raw MQTT",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 370,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "7d3b7276751210a9",
+        "type": "debug",
+        "z": "1efd371e40f345a8",
+        "name": "Parsed JSON",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 610,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "5171af7582927cd1",
+        "type": "debug",
+        "z": "1efd371e40f345a8",
+        "name": "Fall TRUE (pre-rate-limit)",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1060,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "aae6f01206314ee5",
+        "type": "debug",
+        "z": "1efd371e40f345a8",
+        "name": "Outgoing SMS payload",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1490,
+        "y": 180,
+        "wires": []
+    },
+    {
+        "id": "b83c6f0d572ad0e5",
+        "type": "mqtt-broker",
+        "name": "Local Mosquitto",
+        "broker": "127.0.0.1",
+        "port": "1883",
+        "tls": "",
+        "clientid": "nodered-fall-alerts",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "nodered/lwt",
+        "birthQos": "0",
+        "birthPayload": "online",
+        "closeTopic": "nodered/lwt",
+        "closeQos": "0",
+        "closePayload": "offline",
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": ""
+    },
+    {
+        "id": "3f2cc3587284764c",
+        "type": "twilio-api",
+        "name": "",
+        "sid": "AC80effabd9399bc043eea48a3cd9c9085",
+        "from": "+19785974325"
+    },
+    {
+        "id": "c8d20dc8954a9899",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-node-twilio": "0.1.0"
+        }
+    }
+]
